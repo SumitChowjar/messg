@@ -8,12 +8,6 @@ const template = '<div class="' + prefix + '">' +
     '<div class="' + prefix + '__text"></div>' +
   '</div>'
 
-export default Message
-export const success = getMessageByType('success')
-export const info = getMessageByType('info')
-export const warning = getMessageByType('warning')
-export const error = getMessageByType('error')
-
 Message.speed = 250
 Message.position = 'top'
 Message.flow = true
@@ -25,7 +19,7 @@ function Message (text, type, delay) {
   if (!(this instanceof Message)) return new Message(text, type, delay)
   this.delay = (typeof type === 'number' ? type : delay) || Message.delay
   this.type = typeof type === 'string' ? type : 'default'
-  this.text = text.replace(/(<script.*>.*<\/script>)/gim, '')
+  this.text = String(text).replace(/(<script.*>.*<\/script>)/gim, '')
   this.element = document.createElement('div')
   this.element.innerHTML = template
   this.element = this.element.children[0]
@@ -42,10 +36,11 @@ function Message (text, type, delay) {
   this.element.style.transition = 'all ' + Message.speed + 'ms ease-in-out'
   this.element.offsetWidth // eslint-disable-line no-unused-expressions
 
-  if (!Message.flow || Message.max) {
-    flow.forEach(function (message, i) {
-      if (!Message.max || i <= flow.length - Message.max) message.hide()
-    })
+  if (!Message.flow) {
+    hideOldest(0)
+  } else if (Message.max) {
+    // Make room for this message so that at most `max` are visible.
+    hideOldest(Math.max(Math.floor(Message.max) - 1, 0))
   }
 
   flow.unshift(this)
@@ -78,7 +73,8 @@ Message.prototype.hide = function (fn) {
   Message.reposition()
 
   setTimeout(function () {
-    this.element.parentNode.removeChild(this.element)
+    // The element may already have been removed by the host page.
+    if (this.element.parentNode) this.element.parentNode.removeChild(this.element)
   }.bind(this), Message.speed)
 }
 
@@ -91,7 +87,7 @@ Message.prototype.button = function (name, fn) {
 
   button.addEventListener('click', function () {
     if (this.isHidden()) return
-    if (typeof fn === 'function') fn(name.toLowerCase())
+    if (typeof fn === 'function') fn(String(name).toLowerCase())
     this.hide()
   }.bind(this), false)
 
@@ -113,9 +109,19 @@ Message.reposition = function () {
 }
 
 Message.clean = function () {
-  flow.forEach(function (message) {
+  // Iterate over a copy: hide() removes the message from `flow`.
+  flow.slice().forEach(function (message) {
     message.hide()
   })
+}
+
+// Hide the oldest visible messages until at most `keep` remain.
+function hideOldest (keep) {
+  while (flow.length > keep) {
+    const before = flow.length
+    flow[flow.length - 1].hide()
+    if (flow.length >= before) break // guard against a hide handler re-adding messages
+  }
 }
 
 function getMessageByType (type) {
@@ -124,3 +130,25 @@ function getMessageByType (type) {
     return new Message(text, type, delay)
   }
 }
+
+const success = getMessageByType('success')
+const info = getMessageByType('info')
+const warning = getMessageByType('warning')
+const error = getMessageByType('error')
+
+// Expose every export as a property of the default export as well, so that
+// all of these keep working:
+//   import messg from 'messg'; messg.success(...); messg.Message.clean()
+//   import { success, Message } from 'messg'
+//   const messg = require('messg'); messg(...); messg.success(...)
+//   require('messg').default(...)
+Message.Message = Message
+Message.default = Message
+Message.success = success
+Message.info = info
+Message.warning = warning
+Message.error = error
+
+// --- exports (scripts/build.js rewrites this block for index.cjs) ---
+export default Message
+export { Message, success, info, warning, error }

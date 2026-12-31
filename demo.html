@@ -107,16 +107,11 @@
   </div>
 
   <script type="module">
-    import Message, { success, info, warning, error } from './index.js';
+    // Uses the documented API as-is (messg.success, messg.Message, ...).
+    import messg from './index.js';
 
-    // Expose Message and helper functions to global scope for onclick handlers
-    window.Message = Message;
-    window.messg = Message;
-    window.messg.Message = Message;
-    window.messg.success = success;
-    window.messg.info = info;
-    window.messg.warning = warning;
-    window.messg.error = error;
+    // Expose to global scope for the onclick handlers
+    window.messg = messg;
 
     // Test 1: Message Types
     function testDefault() {

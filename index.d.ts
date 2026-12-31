@@ -5,21 +5,45 @@
  */
 
 /**
- * Message instance for creating and managing notifications
+ * Message type options
  */
-declare class Message {
-  /**
-   * Create a new message notification
-   * @param text - The message text to display
-   * @param type - The message type (default, success, info, warning, error)
-   * @param delay - Optional auto-hide delay in milliseconds
-   */
-  constructor(text: string, type?: MessageType, delay?: number);
+type MessageType = 'default' | 'success' | 'info' | 'warning' | 'error'
+
+/**
+ * Message position options
+ */
+type MessagePosition = 'top' | 'top-left' | 'top-right' | 'bottom' | 'bottom-left' | 'bottom-right'
+
+/**
+ * Anything that can be shown as message text. Non-string values are
+ * converted with `String()`.
+ */
+type MessageText = string | number | { toString(): string }
+
+/**
+ * A message instance, returned by `messg(...)`, `new Message(...)` and the
+ * typed helpers.
+ *
+ * Note: when `text` is empty, no message is created and `undefined` is
+ * returned at runtime.
+ */
+interface Message {
+  /** The message element appended to `document.body`. */
+  element: HTMLElement;
+
+  /** The message text (with `<script>` tags removed). */
+  text: string;
+
+  /** The message type. */
+  type: string;
+
+  /** Auto-hide delay in milliseconds, if any. */
+  delay: number | null | undefined;
 
   /**
    * Add a button to the message
    * @param name - Button label text
-   * @param fn - Optional callback function when button is clicked
+   * @param fn - Optional callback, called with the lower-cased button name
    * @returns The Message instance for chaining
    */
   button(name: string, fn?: (buttonName: string) => void): Message;
@@ -43,103 +67,109 @@ declare class Message {
   isHidden(): boolean;
 
   /**
-   * Show the message
+   * Show (and reposition) a visible message
    * @returns The Message instance for chaining
    */
   show(): Message;
+}
+
+/**
+ * Create a message of a given type.
+ * @param text - The message text
+ * @param delay - Optional auto-hide delay in milliseconds
+ */
+type MessageHelper = (text: MessageText, delay?: number) => Message
+
+/**
+ * The default export: a function that creates messages (with or without
+ * `new`), carrying the global options, static methods and typed helpers.
+ */
+interface MessageStatic {
+  /**
+   * Create a new message notification
+   * @param text - The message text to display
+   * @param type - The message type (default, success, info, warning, error)
+   * @param delay - Optional auto-hide delay in milliseconds
+   */
+  (text: MessageText, type?: MessageType, delay?: number): Message;
+  /**
+   * Create a new default message notification
+   * @param text - The message text to display
+   * @param delay - Optional auto-hide delay in milliseconds
+   */
+  (text: MessageText, delay?: number): Message;
+  new (text: MessageText, type?: MessageType, delay?: number): Message;
+  new (text: MessageText, delay?: number): Message;
+
+  readonly prototype: Message;
 
   /**
    * Animation speed in milliseconds
    * @default 250
    */
-  static speed: number;
+  speed: number;
 
   /**
    * Position of messages on screen
    * @default 'top'
    */
-  static position: MessagePosition;
+  position: MessagePosition;
 
   /**
    * Enable/disable message flow (stacking)
    * @default true
    */
-  static flow: boolean;
+  flow: boolean;
 
   /**
    * Maximum number of messages to display
    * @default null (unlimited)
    */
-  static max: number | null;
+  max: number | null;
 
   /**
    * Global delay for all messages in milliseconds
    * @default null
    */
-  static delay: number | null;
+  delay: number | null;
 
   /**
    * Close all messages in the flow
    */
-  static clean(): void;
+  clean(): void;
 
   /**
    * Reposition all messages
    */
-  static reposition(): void;
+  reposition(): void;
+
+  /** Create a success message */
+  success: MessageHelper;
+  /** Create an info message */
+  info: MessageHelper;
+  /** Create a warning message */
+  warning: MessageHelper;
+  /** Create an error message */
+  error: MessageHelper;
+
+  /** Reference to the message constructor itself */
+  Message: MessageStatic;
+  /** Reference to the message constructor itself (CommonJS interop) */
+  default: MessageStatic;
 }
 
-/**
- * Message type options
- */
-type MessageType = 'default' | 'success' | 'info' | 'warning' | 'error';
+declare const Message: MessageStatic
 
-/**
- * Message position options
- */
-type MessagePosition = 'top' | 'top-left' | 'top-right' | 'bottom' | 'bottom-left' | 'bottom-right';
+/** Create a success message */
+declare const success: MessageHelper
+/** Create an info message */
+declare const info: MessageHelper
+/** Create a warning message */
+declare const warning: MessageHelper
+/** Create an error message */
+declare const error: MessageHelper
 
-/**
- * Create a default message
- * @param text - The message text
- * @param delay - Optional auto-hide delay in milliseconds
- * @returns Message instance
- */
-declare function messg(text: string, delay?: number): Message;
-
-/**
- * Create a success message
- * @param text - The message text
- * @param delay - Optional auto-hide delay in milliseconds
- * @returns Message instance
- */
-declare function success(text: string, delay?: number): Message;
-
-/**
- * Create an info message
- * @param text - The message text
- * @param delay - Optional auto-hide delay in milliseconds
- * @returns Message instance
- */
-declare function info(text: string, delay?: number): Message;
-
-/**
- * Create a warning message
- * @param text - The message text
- * @param delay - Optional auto-hide delay in milliseconds
- * @returns Message instance
- */
-declare function warning(text: string, delay?: number): Message;
-
-/**
- * Create an error message
- * @param text - The message text
- * @param delay - Optional auto-hide delay in milliseconds
- * @returns Message instance
- */
-declare function error(text: string, delay?: number): Message;
-
-export default messg;
-export { Message, success, info, warning, error };
-export type { MessageType, MessagePosition };
-
+// --- exports (scripts/build.js rewrites this block for index.d.cts) ---
+export default Message
+export { Message, success, info, warning, error }
+export type { MessageType, MessagePosition, MessageText, MessageHelper, MessageStatic }

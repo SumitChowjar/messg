@@ -25,7 +25,7 @@
 ## ✨ Features
 
 - 🎨 **5 Message Types** - default, success, info, warning, error
-- ⚡ **Lightweight** - Only ~3.4kB minified
+- ⚡ **Lightweight** - ~1.6 kB JS + ~0.6 kB CSS (gzipped)
 - 🎭 **CSS3 Animations** - Smooth fade in/out transitions
 - 🔘 **Custom Buttons** - Add interactive buttons with callbacks
 - 📍 **Flexible Positioning** - 6 different position options
@@ -45,6 +45,38 @@ Or with yarn:
 
 ```sh
 yarn add messg
+```
+
+Include the styles once, from JavaScript (with a bundler) or CSS:
+
+```js
+import 'messg/index.css';
+```
+
+```css
+@import 'messg/index.css';
+```
+
+### ES modules, CommonJS and CDN
+
+The package ships both an ES module and a CommonJS build, so every style below works:
+
+```js
+// ES modules
+import messg from 'messg';
+import { success, info, warning, error, Message } from 'messg';
+
+// CommonJS
+const messg = require('messg');
+```
+
+```html
+<!-- CDN -->
+<link rel="stylesheet" href="https://unpkg.com/messg/index.css">
+<script type="module">
+  import messg from 'https://unpkg.com/messg/index.js';
+  messg.success('Hello from the CDN!');
+</script>
 ```
 
 ## 🚀 Quick Start
@@ -225,15 +257,11 @@ console.log(msg.isHidden()); // true
 
 #### .show()
 
-Show the message (if hidden).
+Show and reposition a visible message. Called automatically when a message is created.
 
 Returns: `Message` - For method chaining
 
-```js
-const msg = messg('Hello');
-msg.hide();
-msg.show(); // Show again
-```
+**Note**: A hidden message is removed from the page and cannot be shown again; create a new message instead.
 
 ### Static Methods
 
@@ -331,9 +359,8 @@ messg.info('This will also auto-hide');
 - Firefox (latest)
 - Safari (latest)
 - Edge (latest)
-- IE 11+ (with polyfills)
 
-Requires CSS3 support for animations.
+Requires ES module support (or a bundler) and CSS3 transitions.
 
 ## 🔷 TypeScript
 
@@ -351,12 +378,24 @@ messg.Message.position = position;
 
 // Type-safe message types
 const type: MessageType = 'warning';
-messg(type, 'Be careful!');
+messg('Be careful!', type);
 ```
+
+Types are provided for both ES module and CommonJS consumers (`moduleResolution` `bundler`, `node16`/`nodenext` and legacy `node`).
 
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
+
+```sh
+npm install
+npm run lint          # code style (neostandard)
+npm test              # unit tests for the ESM and CommonJS builds (Vitest + jsdom)
+npm run test:package  # installs the packed package into sample projects (Node ESM/CJS, TypeScript)
+npm run check:package # publint + are-the-types-wrong
+```
+
+Open `demo.html` through a local web server (for example `npx serve .`) to try the library in a browser.
 
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/amazing-feature`)
