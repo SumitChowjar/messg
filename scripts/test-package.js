@@ -18,12 +18,16 @@ const args = process.argv.slice(2)
 const asJson = args.includes('--json')
 const tarballArg = args.includes('--tarball') ? resolve(args[args.indexOf('--tarball') + 1]) : null
 
-const run = (cmd, cmdArgs, cwd) => spawnSync(cmd, cmdArgs, { cwd, encoding: 'utf8' })
+const run = (cmd, cmdArgs, cwd, env = process.env) => spawnSync(cmd, cmdArgs, { cwd, env, encoding: 'utf8' })
+// Nested npm commands must not inherit the parent's npm_config_* settings:
+// under `npm publish --dry-run` they would otherwise also run as dry runs
+// (no tarball, no install), and flags like --tag or --otp would leak in too.
+const npmEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^npm_config_/i.test(key)))
 // Run npm through node (npm_execpath is set by `npm run`) to avoid needing a shell on Windows.
 const npmCli = process.env.npm_execpath
 const runNpm = (npmArgs, cwd) => npmCli
-  ? run(process.execPath, [npmCli, ...npmArgs], cwd)
-  : spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', npmArgs, { cwd, encoding: 'utf8', shell: process.platform === 'win32' })
+  ? run(process.execPath, [npmCli, ...npmArgs], cwd, npmEnv)
+  : spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', npmArgs, { cwd, env: npmEnv, encoding: 'utf8', shell: process.platform === 'win32' })
 
 const work = mkdtempSync(join(tmpdir(), 'messg-compat-'))
 const results = []
